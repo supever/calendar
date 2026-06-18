@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>最簡時鐘日曆與佳句</title>
+    <style>
+        /* 網頁大背景：深灰色 */
+        body {
+            background-color: #2b2b2b;
+            margin: 0;
+            padding: 50px;
+            font-family: sans-serif;
+        }
+
+        /* 左右雙欄主容器 */
+        .main-container {
+            display: flex;
+            width: 900px;
+            height: 450px;
+            margin: 0 auto;
+        }
+
+        /* 左邊區塊：中文佳句（深棕色） */
+        .left-box {
+            flex: 1;
+            background-color: #3e2723;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            font-size: 24px;
+            text-align: center;
+            font-weight: bold;
+            line-height: 1.5;
+        }
+
+        /* 右邊區塊：日曆與時鐘（淺黃色） */
+        .right-box {
+            flex: 1;
+            background-color: #fffde7;
+            color: #333333;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* 傳統時鐘外觀 */
+        .clock {
+            width: 180px;
+            height: 180px;
+            border: 6px solid #333333;
+            border-radius: 50%;
+            position: relative;
+            background-color: #ffffff;
+        }
+        
+        /* 時鐘背景圖（天空雲圖）與淡化效果 */
+        .clock-bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background-image: url('cloud.jpg');
+            background-size: cover;
+            background-position: center;
+            opacity: 0.4; /* 淡化成 40% 透明度 */
+        }
+
+        /* 整點數字樣式 */
+        .num { position: absolute; font-weight: bold; font-size: 16px; z-index: 2; }
+        .n12 { top: 5px; left: 50%; transform: translateX(-50%); }
+        .n3  { right: 10px; top: 50%; transform: translateY(-50%); }
+        .n6  { bottom: 5px; left: 50%; transform: translateX(-50%); }
+        .n9  { left: 10px; top: 50%; transform: translateY(-50%); }
+
+        /* 時鐘指針 */
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom;
+            background-color: #333333;
+            z-index: 3;
+        }
+        .hour { width: 6px; height: 45px; margin-left: -3px; }
+        .minute { width: 4px; height: 65px; margin-left: -2px; }
+        .second { width: 2px; height: 75px; margin-left: -1px; background-color: red; }
+
+        /* 月曆外觀 */
+        .calendar {
+            width: 250px;
+            padding: 15px;
+            border: 2px solid #ccc;
+            text-align: center;
+            position: relative;
+            background-color: #ffffff;
+        }
+
+        /* 月曆背景圖（風景圖片）與淡化效果 */
+        .cal-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url('beauty.jpg');
+            background-size: cover;
+            background-position: center;
+            opacity: 0.3; /* 淡化成 30% 透明度 */
+            z-index: 1;
+        }
+
+        /* 月曆文字（必須在背景圖之上） */
+        .cal-text {
+            position: relative;
+            z-index: 2;
+        }
+        #cal-date { font-size: 40px; font-weight: bold; color: #d32f2f; margin: 10px 0; }
+        #cal-info { font-size: 18px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <div class="left-box" id="quote-text">
+            載入中...
+        </div>
+
+        <div class="right-box">
+            <div class="clock">
+                <div class="clock-bg"></div>
+                <div class="num n12">12</div>
+                <div class="num n3">3</div>
+                <div class="num n6">6</div>
+                <div class="num n9">9</div>
+                <div class="hand hour" id="h-hand"></div>
+                <div class="hand minute" id="m-hand"></div>
+                <div class="hand second" id="s-hand"></div>
+            </div>
+
+            <div class="calendar">
+                <div class="cal-bg"></div>
+                <div class="cal-text">
+                    <div id="cal-info">2026年 01月</div>
+                    <div id="cal-date">01</div>
+                    <div id="cal-day">星期四</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. 建立 100 句中文佳句資料庫
+        const quotes = [
+            "讀書破萬卷，下筆如有神。","少壯不努力，老大徒傷悲。","欲窮千里目，更上一層樓。","生於憂患，而死於安樂。",
+            "一日暴之，十日寒之。","己所不欲，勿施於人。","三人行，必我師焉。","敏而好學，不恥下問。",
+            "學而不思則罔，思而不學則殆。","溫故而知新，可以為師矣。","人無遠慮，必有近憂。","言必信，行必果。",
+            "契而不捨，金石可鏤。","千里之行，始於足下。","合抱之木，生於毫末。","九層之台，起於累土。",
+            "不入虎穴，焉得虎子。","老驥伏櫪，志在千里。","烈士暮年，壯心不已。","山重水複疑無路，柳暗花明又一村。",
+            "長風破浪會有時，直掛雲帆濟滄海。","不飛則已，一飛衝天；不鳴則已，一鳴驚人。","志當存高遠。","有志者事竟成。",
+            "天下興亡，匹夫有責。","先天下之憂而憂，後天下之樂而樂。","風聲雨聲讀書聲，家事國事天下事，事事關心。",
+            "滿招損，謙受益。","虛心使人進步，驕傲使人落後。","自主自強，勵志進取。","鍥而長者，金石可雕。",
+            "時危見臣節，世亂識忠臣。","海納百川，有容乃大；壁立千仞，無欲則剛。","勿以惡小而為之，勿以善小而不為。",
+            "出淤泥而不染，濯清漣而不妖。","落紅不是無情物，化作春泥更護花。","博學之，審問之，慎思之，明辨之，篤行之。",
+            "路漫漫其修遠兮，吾將上下而求索。","世上無難事，只怕有心人。","滴水穿石，非一日之功。","冰凍三尺，非一日之寒。",
+            "學海無涯，唯勤是岸。","書山有路勤為徑，學海無涯苦作舟。","不積跬步，無以至千里。","不積小流，無以成江海。",
+            "玉不琢，不成器；人不學，不知義。","黑髮不知勤學早，白首方悔讀書遲。","莫等閒，白了少年頭，空悲切。",
+            "一日之計在於晨，一年之計在於春。","一寸光陰一寸金，寸金難買寸光陰。","少而不學，長無能也。","業精於勤，荒於嬉；行成於思，毀於隨。",
+            "青，取之於藍而青於藍。","十年樹木，百年樹人。","大直若屈，大巧若拙，大辯若訥。","知人者智，自知者明。",
+            "勝人者有力，自勝者強。","信言不美，美言不信。","善人者，不善人之師；不善人者，善人之資。","同聲相應，同氣相求。",
+            "物以類聚，人以群分。","凡事預則立，不預則廢。","流水不腐，戶樞不蠹。","近朱者赤，近墨者黑。",
+            "機不可失，時不再來。","盛年不重來，一日難再晨。","及時當勉勵，歲月不待人。","己欲立而立人，己欲達而達人。",
+            "精誠所至，金石為開。","不患人之不己知，患不知人也。","貧而無諂，富而無驕。","工欲善其事，必先利其器。",
+            "往者不可諫，來者猶可追。","君子坦蕩蕩，小人長戚戚。","歲寒，然後知松柏之後凋也。","學而時習之，不亦說乎。",
+            "有朋自遠方來，不亦樂乎。","人不知而不慍，不亦君子乎。","禮之用，和為貴。","與朋友交，言而有信。",
+            "見賢思齊焉，見不賢而內自省也。","君子成人之美，不成人之惡。","其身正，不令而行；其身不正，雖令不從。",
+            "不在其位，不謀其政。","詩三百，一言以蔽之，曰：『思無邪』。","放於利而行，多怨。","求仁而得仁，又何怨。",
+            "知之者不如好之者，好之者不如樂之者。","朝聞道，夕死可矣。","仁者不憂，智者不惑，勇者不懼。",
+            "不遷怒，不貳過。","君子欲訥於言而敏於行。","唯仁者能好人，能惡人。","惡紫之奪朱也，惡鄭聲之亂雅樂也。",
+            "以直報怨，以德報德。","三十而立，四十不惑，五十知天命。","六十耳順，七十從心所欲不逾矩。","不怨天，不尤人，下學而上達。"
+        ];
+
+        // 2. 佳句每分鐘更換功能
+        function changeQuote() {
+            const index = Math.floor(Math.random() * quotes.length);
+            document.getElementById('quote-text').textContent = quotes[index];
+        }
+        changeQuote(); // 網頁打開立刻顯示第一句
+        setInterval(changeQuote, 60000); // 每 60000 毫秒 (1分鐘) 換一句
+
+        // 3. 時鐘與日曆動態更新功能
+        const weekNames = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+        
+        function updateTime() {
+            const now = new Date();
+
+            // 更新時鐘指針旋轉角度
+            const s = now.getSeconds();
+            const m = now.getMinutes();
+            const h = now.getHours();
+
+            document.getElementById('s-hand').style.transform = `rotate(${s * 6}deg)`;
+            document.getElementById('m-hand').style.transform = `rotate(${m * 6 + s * 0.1}deg)`;
+            document.getElementById('h-hand').style.transform = `rotate(${(h % 12) * 30 + m * 0.5}deg)`;
+
+            // 更新日曆文字
+            document.getElementById('cal-info').textContent = `${now.getFullYear()}年 ${now.getMonth() + 1}月`;
+            document.getElementById('cal-date').textContent = now.getDate() < 10 ? '0' + now.getDate() : now.getDate();
+            document.getElementById('cal-day').textContent = weekNames[now.getDay()];
+        }
+        
+        setInterval(updateTime, 1000); // 每秒鐘更新一次時鐘指針
+        updateTime(); // 網頁打開立刻執行一次
+    </script>
+</body>
+</html>
